@@ -1,0 +1,11 @@
+node_modules/
+backend/pocketbase
+backend/pb_data/
+backend/pb_public/
+.env
+frontend/android/app/build/
+frontend/android/build/
+frontend/android/.gradle/
+frontend/android/local.properties
+*.jks
+keystore.properties

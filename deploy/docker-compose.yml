@@ -1,0 +1,26 @@
+# App only, reachable on 127.0.0.1:8090. HTTPS comes from a reverse proxy in front:
+#   - Hetzner server: Apache vhost (see apache-challenge.conf)
+#   - standalone: add Caddy with  docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d
+name: trainingschallenge
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_URL: https://${DOMAIN:-challenge.onlinesimon.duckdns.org}
+      TZ: Europe/Berlin
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - pb_data:/pb/pb_data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8090/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  pb_data:

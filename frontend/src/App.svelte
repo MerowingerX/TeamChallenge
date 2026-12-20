@@ -1,0 +1,99 @@
+<script>
+  import { session, refreshSession, isTrainer, logout } from "./lib/pb.svelte.js";
+  import { route, go } from "./lib/router.svelte.js";
+  import Login from "./pages/Login.svelte";
+  import Join from "./pages/Join.svelte";
+  import Home from "./pages/Home.svelte";
+  import Challenge from "./pages/Challenge.svelte";
+  import ChallengeEdit from "./pages/ChallengeEdit.svelte";
+  import Team from "./pages/Team.svelte";
+  import Record from "./pages/Record.svelte";
+  import Tracks from "./pages/Tracks.svelte";
+  import UpdateBanner from "./components/UpdateBanner.svelte";
+  import { rec } from "./lib/tracker.svelte.js";
+
+  let ready = $state(false);
+  refreshSession().finally(() => (ready = true));
+
+  const join = $derived(route.path.match(/^\/join\/([^/]+)$/));
+  const edit = $derived(route.path.match(/^\/c\/([^/]+)\/edit$/));
+  const detail = $derived(route.path.match(/^\/c\/([^/]+)$/));
+  const record = $derived(route.path.match(/^\/c\/([^/]+)\/record$/));
+  const tracksRoute = $derived(route.path.match(/^\/c\/([^/]+)\/map(?:\/([^/]+))?$/));
+
+  function doLogout() {
+    if (confirm("Abmelden? Zum erneuten Anmelden brauchst du deinen QR-Code.")) {
+      logout();
+      go("/");
+    }
+  }
+</script>
+
+{#if session.user && !join}
+  <header>
+    <button class="brand" onclick={() => go("/")}>
+      <img src="/icons/crest.png" alt="" height="32" /> Challenge
+    </button>
+    <nav>
+      {#if isTrainer()}<button class="link" onclick={() => go("/team")}>Team</button>{/if}
+      <button class="link muted" onclick={doLogout} title="Abmelden">{session.user.name}</button>
+    </nav>
+  </header>
+{/if}
+
+<main>
+  {#if session.user && !join}
+    <UpdateBanner />
+    {#if rec.data && !record}
+      <button class="card recbar" onclick={() => go(`/c/${rec.data.challenge}/record`)}>
+        <span class="dot" aria-hidden="true"></span>
+        {rec.data.finished ? "Aufzeichnung noch nicht eingetragen" : "Aufzeichnung läuft"} · antippen
+      </button>
+    {/if}
+  {/if}
+  {#if join}
+    <Join token={join[1]} />
+  {:else if !ready}
+    <p class="muted">Lädt …</p>
+  {:else if !session.user}
+    <Login />
+  {:else if route.path === "/new" && isTrainer()}
+    <ChallengeEdit />
+  {:else if edit && isTrainer()}
+    {#key edit[1]}<ChallengeEdit id={edit[1]} />{/key}
+  {:else if record}
+    {#key record[1]}<Record id={record[1]} />{/key}
+  {:else if tracksRoute}
+    {#key tracksRoute[0]}<Tracks id={tracksRoute[1]} focus={tracksRoute[2] || null} />{/key}
+  {:else if detail}
+    {#key detail[1]}<Challenge id={detail[1]} />{/key}
+  {:else if route.path === "/team" && isTrainer()}
+    <Team />
+  {:else}
+    <Home />
+  {/if}
+</main>
+
+<style>
+  .recbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--danger);
+    font-weight: 600;
+    text-align: left;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--danger);
+    animation: blink 1.2s infinite;
+  }
+  @keyframes blink {
+    50% { opacity: 0.2; }
+  }
+</style>

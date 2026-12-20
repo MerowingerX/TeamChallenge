@@ -1,0 +1,13 @@
+{
+  "appId": "org.duckdns.onlinesimon.challenge",
+  "appName": "Challenge",
+  "webDir": "native-shell",
+  "server": {
+    "url": "https://challenge.onlinesimon.duckdns.org",
+    "androidScheme": "https",
+    "errorPath": "index.html"
+  },
+  "android": {
+    "useLegacyBridge": true
+  }
+}

@@ -1,0 +1,6 @@
+**/node_modules
+frontend/android
+backend/pb_data
+backend/pb_public
+backend/pocketbase
+.git

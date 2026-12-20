@@ -1,0 +1,14 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	# App shell and service worker must never be cached stale.
+	@shell path / /index.html /sw.js /manifest.webmanifest
+	header @shell Cache-Control "no-cache"
+
+	# Android app download + update check
+	@apk path /android/*.apk
+	header @apk Content-Type "application/vnd.android.package-archive"
+	header /android/version.json Cache-Control "no-cache"
+
+	reverse_proxy app:8090
+}
