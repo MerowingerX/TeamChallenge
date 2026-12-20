@@ -140,6 +140,7 @@ button.link {
   font-weight: 500;
 }
 button.small-btn {
+  white-space: nowrap;
   width: auto;
   padding: 6px 12px;
   font-size: 0.9rem;

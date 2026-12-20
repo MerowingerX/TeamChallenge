@@ -17,7 +17,25 @@ routerAdd("POST", "/api/tc/join", (e) => {
   } catch (_) {
     throw new UnauthorizedError("Code ungültig oder abgelaufen. Bitte neuen QR-Code beim Trainer holen.");
   }
+  lib.touchUser(user.id, true);
   return $apis.recordAuthResponse(e, user, "qr");
+});
+
+// Remember when a logged-in member last used the app (written at most every 5 minutes).
+routerUse((e) => {
+  const auth = e.auth;
+  if (auth && auth.collection().name === "users") {
+    const last = auth.get("last_seen");
+    const lastMs = last && !last.isZero() ? last.unix() * 1000 : 0;
+    if (Date.now() - lastMs > 5 * 60 * 1000) {
+      try {
+        require(`${__hooks}/lib.js`).touchUser(auth.id, false);
+      } catch (err) {
+        $app.logger().warn("last_seen update failed", "error", String(err));
+      }
+    }
+  }
+  return e.next();
 });
 
 // =============================================================================
@@ -42,7 +60,14 @@ routerAdd("GET", "/api/tc/players", (e) => {
   const lib = require(`${__hooks}/lib.js`);
   const auth = lib.requireTrainer(e);
   const members = $app.findRecordsByFilter("users", "team = {:t}", "name", 0, 0, { t: auth.get("team") });
-  return e.json(200, members.map((m) => lib.playerJSON(m, true)));
+  const lastEntry = {};
+  const rows = arrayOf(new DynamicModel({ user: "", last: "" }));
+  $app.db()
+    .newQuery("SELECT e.user AS user, MAX(e.created) AS last FROM entries e JOIN users u ON u.id = e.user WHERE u.team = {:t} GROUP BY e.user")
+    .bind({ t: auth.get("team") })
+    .all(rows);
+  for (const r of rows) lastEntry[r.user] = r.last;
+  return e.json(200, members.map((m) => Object.assign(lib.playerJSON(m, true), { last_entry: lastEntry[m.id] || "" })));
 });
 
 routerAdd("POST", "/api/tc/players", (e) => {

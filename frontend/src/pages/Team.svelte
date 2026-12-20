@@ -4,6 +4,7 @@
   import QrCode from "../components/QrCode.svelte";
   import { team, loadTeam } from "../lib/team.svelte.js";
   import { openWhatsApp } from "../lib/whatsapp.js";
+  import { fmtAgo } from "../lib/util.js";
 
   let waUrl = $state("");
   let waSaved = $state("");
@@ -28,6 +29,7 @@
   }
 
   let players = $state(null);
+  let loggedIn = $derived(players ? players.filter((p) => p.first_login || p.last_seen).length : 0);
   let name = $state("");
   let error = $state("");
   let busy = $state(false);
@@ -144,6 +146,7 @@
 
 {#if players}
   <section class="card">
+    <p class="muted small count">{loggedIn} von {players.length} angemeldet</p>
     <ul class="list">
       {#each players as p (p.id)}
         <li>
@@ -151,6 +154,16 @@
             <strong>{p.name}</strong>
             {#if p.role === "trainer"}<span class="badge">Trainer</span>{/if}
             {#if p.id === session.user.id}<span class="muted small">(ich)</span>{/if}
+            <div class="status small">
+              {#if p.last_seen}
+                <span class="muted">Zuletzt aktiv: {fmtAgo(p.last_seen)}</span>
+                {#if p.last_entry}<span class="muted"> · letzter Eintrag: {fmtAgo(p.last_entry)}</span>{/if}
+              {:else if p.first_login}
+                <span class="muted">Angemeldet: {fmtAgo(p.first_login)}</span>
+              {:else}
+                <span class="warn">Noch nicht angemeldet</span>
+              {/if}
+            </div>
           </div>
           <div class="actions">
             <button class="small-btn" onclick={() => showQr(p)}>QR-Code</button>
@@ -191,6 +204,15 @@
 </dialog>
 
 <style>
+  .status {
+    margin-top: 2px;
+  }
+  .warn {
+    color: #b45309;
+  }
+  .count {
+    margin: 0 0 6px;
+  }
   .back {
     margin-bottom: 8px;
   }

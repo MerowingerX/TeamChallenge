@@ -67,9 +67,21 @@ function playerJSON(rec, withToken) {
     name: rec.get("name"),
     role: rec.get("role"),
     created: rec.get("created"),
+    first_login: String(rec.get("first_login") || ""),
+    last_seen: String(rec.get("last_seen") || ""),
   };
   if (withToken) out.login_token = formatToken(rec.get("login_token"));
   return out;
+}
+
+// Stores "now" as last_seen (and first_login if unset) without touching the
+// record's other fields, its updated timestamp or any record hooks.
+function touchUser(id, firstLogin) {
+  const now = new DateTime().string();
+  const sql = firstLogin
+    ? "UPDATE users SET last_seen = {:now}, first_login = CASE WHEN first_login = '' THEN {:now} ELSE first_login END WHERE id = {:id}"
+    : "UPDATE users SET last_seen = {:now} WHERE id = {:id}";
+  $app.db().newQuery(sql).bind({ now: now, id: id }).execute();
 }
 
 function round(n) {
@@ -264,6 +276,7 @@ module.exports = {
   findOrNull,
   findTeamUser,
   playerJSON,
+  touchUser,
   validateEntry,
   checkEntryData,
   computeProgress,

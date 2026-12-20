@@ -58,3 +58,17 @@ export function timing(ch) {
     expected: elapsed / totalDays, // share of the target the team should have by now
   };
 }
+
+/** "heute, 14:05" / "gestern, 9:30" / "vor 3 Tagen" / "12. Dez. 2026" for a PocketBase date string. */
+export function fmtAgo(pbDate) {
+  if (!pbDate) return "";
+  const d = new Date(String(pbDate).replace(" ", "T"));
+  if (isNaN(d)) return "";
+  const time = d.toLocaleTimeString("de-DE", { hour: "numeric", minute: "2-digit" });
+  const startOfDay = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOfDay(new Date()) - startOfDay(d)) / 86400000);
+  if (days <= 0) return `heute, ${time}`;
+  if (days === 1) return `gestern, ${time}`;
+  if (days < 7) return `vor ${days} Tagen`;
+  return d.toLocaleDateString("de-DE", { day: "numeric", month: "short", year: "numeric" });
+}
