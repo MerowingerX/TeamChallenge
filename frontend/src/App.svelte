@@ -36,7 +36,10 @@
     </button>
     <nav>
       {#if isTrainer()}<button class="link" onclick={() => go("/team")}>Team</button>{/if}
-      <button class="link muted" onclick={doLogout} title="Abmelden">{session.user.name}</button>
+      <button class="link who" onclick={doLogout} title="Abmelden">
+        <span class="who-name">{session.user.name}</span>
+        <span class={["role", { trainer: isTrainer() }]}>{isTrainer() ? "Trainer" : "Spielerin"}</span>
+      </button>
     </nav>
   </header>
 {/if}
@@ -75,6 +78,30 @@
 </main>
 
 <style>
+  .who {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+    color: var(--text);
+  }
+  .who-name {
+    font-weight: 600;
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .role {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .role.trainer {
+    color: var(--accent);
+  }
   .recbar {
     display: flex;
     align-items: center;
