@@ -9,3 +9,5 @@ frontend/android/.gradle/
 frontend/android/local.properties
 *.jks
 keystore.properties
+frontend/public/android/
+downloads/

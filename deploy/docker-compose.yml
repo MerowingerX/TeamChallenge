@@ -16,6 +16,9 @@ services:
       - "127.0.0.1:8090:8090"
     volumes:
       - pb_data:/pb/pb_data
+      # Android app download + version.json, updated by simonStore's publish.sh
+      # (frontend/android/simonstore-post-publish.sh) without rebuilding the image
+      - ../downloads/android:/pb/pb_public/android:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8090/api/health"]
       interval: 30s

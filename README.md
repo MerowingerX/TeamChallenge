@@ -36,17 +36,20 @@ nicht `wa.me`: dessen Weiterleitung zerstört Emojis).
   Neue APK nur bei Änderungen an der Hülle (Plugins, Berechtigungen, Icons).
 
 App-ID `de.merowingerx.trainingschallenge`, signiert mit dem **simonStore-Schlüssel**
-(`~/keys/key.properties`). Dieselbe APK gibt es im Familien-Store (simonStore, F-Droid) und als
-Direktdownload auf der Challenge-Seite, Updates funktionieren aus beiden Quellen.
+(`~/keys/key.properties`). Veröffentlicht wird **nur über den simonStore**; derselbe Lauf
+aktualisiert auch den Download auf der Challenge-Seite, von dem die Spielerinnen die App beziehen:
 
 ```sh
-# vorher versionCode/versionName in frontend/android/app/build.gradle erhöhen
-~/simonStore/bin/publish.sh ~/repositories/TrainingsChallenge/frontend/android   # Store (Heimnetz)
-cp ~/simonStore/fdroid/repo/de.merowingerx.trainingschallenge-<code>.apk frontend/public/android/challenge.apk
-# frontend/public/android/version.json anpassen, dann Server-Update (siehe Deployment)
+# 1. versionCode/versionName in frontend/android/app/build.gradle erhöhen
+# 2. nur nach Änderungen an Plugins/capacitor.config.json:  (cd frontend && npx cap sync android)
+~/simonStore/bin/publish.sh ~/repositories/TrainingsChallenge/frontend/android
 ```
 
-`scripts/build-android.sh` baut dieselbe APK ohne Store (inkl. version.json). Java 21 liegt unter
+`publish.sh` ruft danach `frontend/android/simonstore-post-publish.sh` auf: lädt APK +
+`version.json` nach `hetzner-8gb:/home/landlord/trainingschallenge/downloads/android/`
+(im Container als `/android/` eingebunden, kein Neubau nötig) und prüft den Download per HTTPS.
+
+`scripts/build-android.sh` baut nur lokal (Test per adb). Java 21 liegt unter
 `~/.local/share/jdk-21`; `frontend/android/gradle/gradle-daemon-jvm.properties` zwingt Gradle darauf.
 
 ## Lokal entwickeln
