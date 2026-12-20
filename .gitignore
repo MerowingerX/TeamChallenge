@@ -11,3 +11,4 @@ frontend/android/local.properties
 keystore.properties
 frontend/public/android/
 downloads/
+frontend/build-info.json

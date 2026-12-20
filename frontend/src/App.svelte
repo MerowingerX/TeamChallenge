@@ -1,5 +1,5 @@
 <script>
-  import { session, refreshSession, isTrainer, logout } from "./lib/pb.svelte.js";
+  import { session, refreshSession, isTrainer } from "./lib/pb.svelte.js";
   import { route, go } from "./lib/router.svelte.js";
   import Login from "./pages/Login.svelte";
   import Join from "./pages/Join.svelte";
@@ -9,6 +9,7 @@
   import Team from "./pages/Team.svelte";
   import Record from "./pages/Record.svelte";
   import Tracks from "./pages/Tracks.svelte";
+  import Info from "./pages/Info.svelte";
   import UpdateBanner from "./components/UpdateBanner.svelte";
   import { rec } from "./lib/tracker.svelte.js";
 
@@ -20,13 +21,6 @@
   const detail = $derived(route.path.match(/^\/c\/([^/]+)$/));
   const record = $derived(route.path.match(/^\/c\/([^/]+)\/record$/));
   const tracksRoute = $derived(route.path.match(/^\/c\/([^/]+)\/map(?:\/([^/]+))?$/));
-
-  function doLogout() {
-    if (confirm("Abmelden? Zum erneuten Anmelden brauchst du deinen QR-Code.")) {
-      logout();
-      go("/");
-    }
-  }
 </script>
 
 {#if session.user && !join}
@@ -36,7 +30,7 @@
     </button>
     <nav>
       {#if isTrainer()}<button class="link" onclick={() => go("/team")}>Team</button>{/if}
-      <button class="link who" onclick={doLogout} title="Abmelden">
+      <button class="link who" onclick={() => go("/info")} title="Info & Abmelden">
         <span class="who-name">{session.user.name}</span>
         <span class={["role", { trainer: isTrainer() }]}>{isTrainer() ? "Trainer" : "Spielerin"}</span>
       </button>
@@ -70,6 +64,8 @@
     {#key tracksRoute[0]}<Tracks id={tracksRoute[1]} focus={tracksRoute[2] || null} />{/key}
   {:else if detail}
     {#key detail[1]}<Challenge id={detail[1]} />{/key}
+  {:else if route.path === "/info"}
+    <Info />
   {:else if route.path === "/team" && isTrainer()}
     <Team />
   {:else}

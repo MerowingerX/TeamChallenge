@@ -6,6 +6,7 @@
   import InstallHint from "../components/InstallHint.svelte";
   import { team, loadTeam } from "../lib/team.svelte.js";
   import AndroidAppHint from "../components/AndroidAppHint.svelte";
+  import { webVersion } from "../lib/version.js";
 
   let items = $state(null); // [{ ch, t, progress }]
   let error = $state("");
@@ -90,6 +91,8 @@
   {/if}
 {/if}
 
+<button class="link version" onclick={() => go("/info")}>Version {webVersion}</button>
+
 <style>
   .challenge {
     display: block;
@@ -119,6 +122,12 @@
     height: 12px;
     border-radius: 50%;
     background: #25d366;
+  }
+  .version {
+    display: block;
+    margin: 18px auto 0;
+    font-size: 0.8rem;
+    color: var(--muted);
   }
   .empty {
     text-align: center;

@@ -78,7 +78,8 @@ docker compose exec app /pb/pocketbase setup "Teamname" "Trainername"   # Team +
 docker compose exec app /pb/pocketbase login-link "Name"                # Login-Link einer Person
 ```
 
-Update: Code per tar/scp nach `/home/landlord/trainingschallenge` kopieren, dann `docker compose up -d --build`.
+Update: `scripts/deploy.sh` (lädt hoch, baut, prüft Challenge und Platzbuchung). Vorher committen,
+sonst zeigt die Info-Seite die Version mit `*` (nicht committete Änderungen).
 Server ohne Webserver auf 80/443: zusätzlich `-f docker-compose.caddy.yml` (Caddy mit automatischem HTTPS).
 
 Backups: PocketBase sichert täglich um 03:00 nach `pb_data/backups` (14 Stück).
