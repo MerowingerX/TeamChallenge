@@ -7,8 +7,9 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
-// Release signing: key lives outside the repository (~/.config/trainingschallenge).
-def keystorePropsFile = new File(System.getProperty("user.home"), ".config/trainingschallenge/keystore.properties")
+// Release signing with the simonStore key (same key for every app in the store and for the
+// direct download on the challenge server). Lives outside the repository: ~/keys/key.properties
+def keystorePropsFile = new File(System.getProperty("user.home"), "keys/key.properties")
 def keystoreProps = new Properties()
 if (keystorePropsFile.exists()) { keystoreProps.load(new FileInputStream(keystorePropsFile)) }
 
@@ -16,10 +17,10 @@ android {
     namespace = "org.duckdns.onlinesimon.challenge"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "org.duckdns.onlinesimon.challenge"
+        applicationId "de.merowingerx.trainingschallenge"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 3
-        versionName "1.0.2"
+        versionCode 4
+        versionName "1.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

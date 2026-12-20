@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">Challenge</string>
     <string name="title_activity_main">Challenge</string>
-    <string name="package_name">org.duckdns.onlinesimon.challenge</string>
-    <string name="custom_url_scheme">org.duckdns.onlinesimon.challenge</string>
+    <string name="package_name">de.merowingerx.trainingschallenge</string>
+    <string name="custom_url_scheme">de.merowingerx.trainingschallenge</string>
     <string name="capacitor_background_geolocation_notification_channel_name">Streckenaufzeichnung</string>
     <string name="capacitor_background_geolocation_notification_icon">drawable/ic_tracking</string>
     <string name="capacitor_background_geolocation_notification_color">#1e4fa3</string>

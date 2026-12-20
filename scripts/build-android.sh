@@ -3,13 +3,14 @@
 # together with version.json for the in-app update check.
 #
 # Before a new release: raise versionCode/versionName in frontend/android/app/build.gradle.
-# Signing key: ~/.config/trainingschallenge/keystore.properties (never commit, keep a backup!)
+# Signing key: simonStore release key via ~/keys/key.properties (never commit, keep a backup!)
+# Store release afterwards: ~/simonStore/bin/publish.sh ~/repositories/TrainingsChallenge/frontend/android
 set -euo pipefail
 cd "$(dirname "$0")/../frontend"
 
 JDK="${JAVA_HOME_21:-$HOME/.local/share/jdk-21}"
 [ -x "$JDK/bin/java" ] || { echo "Java 21 fehlt ($JDK)"; exit 1; }
-[ -f "$HOME/.config/trainingschallenge/keystore.properties" ] || { echo "Signaturschlüssel fehlt"; exit 1; }
+[ -f "$HOME/keys/key.properties" ] || { echo "Signaturschlüssel fehlt (~/keys/key.properties)"; exit 1; }
 
 npx cap sync android
 (cd android && JAVA_HOME="$JDK" ./gradlew assembleRelease --console=plain -q)

@@ -35,15 +35,19 @@ nicht `wa.me`: dessen Weiterleitung zerstört Emojis).
   `https://challenge.onlinesimon.duckdns.org` lädt: Oberflächen-Änderungen brauchen keine neue APK.
   Neue APK nur bei Änderungen an der Hülle (Plugins, Berechtigungen, Icons).
 
-APK bauen (braucht Java 21 unter `~/.local/share/jdk-21` und den Signaturschlüssel):
+App-ID `de.merowingerx.trainingschallenge`, signiert mit dem **simonStore-Schlüssel**
+(`~/keys/key.properties`). Dieselbe APK gibt es im Familien-Store (simonStore, F-Droid) und als
+Direktdownload auf der Challenge-Seite, Updates funktionieren aus beiden Quellen.
 
 ```sh
 # vorher versionCode/versionName in frontend/android/app/build.gradle erhöhen
-scripts/build-android.sh      # -> frontend/public/android/challenge.apk + version.json
+~/simonStore/bin/publish.sh ~/repositories/TrainingsChallenge/frontend/android   # Store (Heimnetz)
+cp ~/simonStore/fdroid/repo/de.merowingerx.trainingschallenge-<code>.apk frontend/public/android/challenge.apk
+# frontend/public/android/version.json anpassen, dann Server-Update (siehe Deployment)
 ```
 
-**Signaturschlüssel sichern:** `~/.config/trainingschallenge/` (release.jks + keystore.properties).
-Ohne ihn lassen sich installierte Apps nicht mehr aktualisieren, nur deinstallieren und neu installieren.
+`scripts/build-android.sh` baut dieselbe APK ohne Store (inkl. version.json). Java 21 liegt unter
+`~/.local/share/jdk-21`; `frontend/android/gradle/gradle-daemon-jvm.properties` zwingt Gradle darauf.
 
 ## Lokal entwickeln
 
