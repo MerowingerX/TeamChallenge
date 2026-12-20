@@ -22,7 +22,7 @@
     {#if open}
       <ol class="small">
         <li>„App herunterladen“ antippen und Download bestätigen.</li>
-        <li>Datei öffnen. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf: <em>Zulassen</em>.</li>
+        <li>Datei öffnen. Da die App als APK und nicht aus dem Play Store kommt, braucht der Browser beim ersten Mal das Installationsrecht: <em>Einstellungen</em> → <em>Aus dieser Quelle zulassen</em>. Warnt Play Protect: <em>Trotzdem installieren</em>.</li>
         <li>Installieren, öffnen, QR-Code vom Trainer scannen.</li>
       </ol>
       <p class="muted tiny">Die App kommt nicht aus dem Play Store, sondern direkt von diesem Server. Updates meldet die App selbst.</p>

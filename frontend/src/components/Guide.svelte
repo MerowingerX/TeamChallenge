@@ -34,7 +34,14 @@
     <summary>Android: App installieren</summary>
     <ol>
       <li><a href="/android/challenge.apk" download>App herunterladen</a> und die Datei öffnen.</li>
-      <li>Fragt das Handy nach „Unbekannte Apps installieren“: für den Browser erlauben.</li>
+      <li>
+        <strong>Installationsrecht erteilen:</strong> Die App kommt nicht aus dem Play Store, sondern
+        als APK-Datei direkt von hier. Android fragt deshalb beim ersten Mal, ob der Browser
+        (z. B. Chrome) <em>unbekannte Apps installieren</em> darf. Auf <em>Einstellungen</em> tippen,
+        <em>Aus dieser Quelle zulassen</em> einschalten, zurück und <em>Installieren</em>.
+      </li>
+      <li>Warnt Google Play Protect: <em>Weitere Details</em> → <em>Trotzdem installieren</em>.
+        Die App ist vom Verein und unbedenklich.</li>
       <li>Installieren, App öffnen, oben QR-Code scannen.</li>
     </ol>
     <p class="muted">Die App zeichnet Strecken auch bei ausgeschaltetem Bildschirm auf.</p>
