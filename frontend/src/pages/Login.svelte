@@ -3,6 +3,7 @@
   import { go } from "../lib/router.svelte.js";
   import QrScanner from "../components/QrScanner.svelte";
   import InstallHint from "../components/InstallHint.svelte";
+  import Guide from "../components/Guide.svelte";
 
   let scanning = $state(false);
   let code = $state("");
@@ -54,6 +55,8 @@
   {/if}
 
   {#if error}<p class="error">{error}</p>{/if}
+
+  {#if !scanning}<Guide />{/if}
 
   <InstallHint />
 </div>
