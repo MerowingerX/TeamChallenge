@@ -4,6 +4,7 @@
   import { team, loadTeam } from "../lib/team.svelte.js";
   import { isNative } from "../lib/tracker.svelte.js";
   import { build, webVersion, nativeInfo, latestAndroid } from "../lib/version.js";
+  import HomeLink from "../components/HomeLink.svelte";
 
   let native = $state(null);
   let latest = $state(null);
@@ -87,6 +88,7 @@
   </ul>
 </section>
 
+<HomeLink />
 <p class="muted tiny build">Build {build.commit}{build.dirty ? "*" : ""} · {new Date(build.date).toLocaleString("de-DE")}</p>
 
 <style>

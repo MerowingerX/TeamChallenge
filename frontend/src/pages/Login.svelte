@@ -4,6 +4,7 @@
   import QrScanner from "../components/QrScanner.svelte";
   import InstallHint from "../components/InstallHint.svelte";
   import Guide from "../components/Guide.svelte";
+  import HomeLink from "../components/HomeLink.svelte";
 
   let scanning = $state(false);
   let code = $state("");
@@ -55,6 +56,8 @@
   {/if}
 
   {#if error}<p class="error">{error}</p>{/if}
+
+  <HomeLink />
 
   {#if !scanning}<Guide />{/if}
 
