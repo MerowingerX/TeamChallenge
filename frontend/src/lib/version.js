@@ -27,3 +27,39 @@ export async function latestAndroid() {
     return null;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Auto-update of the web part. Android keeps the app alive in the background,
+// so a running app would show the old interface until it is closed. When the
+// app comes back to the foreground (and every 30 minutes) we check whether the
+// server has a new build and reload if it is safe to do so.
+// ---------------------------------------------------------------------------
+
+function currentBundle() {
+  const s = document.querySelector('script[type="module"][src*="/assets/index-"]');
+  return s ? new URL(s.src, location.href).pathname : null;
+}
+
+let lastCheck = 0;
+
+async function checkForNewBuild(isBusy) {
+  if (Date.now() - lastCheck < 60_000) return;
+  lastCheck = Date.now();
+  const mine = currentBundle();
+  if (!mine) return; // dev server: no hashed bundle
+  try {
+    const html = await (await fetch("/", { cache: "no-store" })).text();
+    const live = html.match(/\/assets\/index-[\w-]+\.js/)?.[0];
+    if (live && live !== mine && !isBusy()) location.reload();
+  } catch (_) {
+    // offline: try again next time
+  }
+}
+
+/** isBusy(): true while a reload would lose something (form open, GPS recording running). */
+export function watchForNewVersion(isBusy) {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkForNewBuild(isBusy);
+  });
+  setInterval(() => document.visibilityState === "visible" && checkForNewBuild(isBusy), 30 * 60_000);
+}

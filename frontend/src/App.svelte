@@ -13,6 +13,17 @@
   import UpdateBanner from "./components/UpdateBanner.svelte";
   import Reward from "./components/Reward.svelte";
   import { rec } from "./lib/tracker.svelte.js";
+  import { watchForNewVersion } from "./lib/version.js";
+  import { reward } from "./lib/reward.svelte.js";
+
+  // Reload into a new web build when the app returns to the foreground, unless
+  // the user is editing a form, recording a track or looking at a celebration.
+  watchForNewVersion(
+    () =>
+      (rec.data && !rec.data.finished) ||
+      !!reward.data ||
+      /\/(edit|new)$|\/record$|^\/team$/.test(route.path)
+  );
 
   let ready = $state(false);
   refreshSession().finally(() => (ready = true));
