@@ -4,6 +4,7 @@
   import { fmt, fmt2, fmtDate, timing, todayISO, parseNum } from "../lib/util.js";
   import ProgressBar from "../components/ProgressBar.svelte";
   import { openWhatsApp } from "../lib/whatsapp.js";
+  import { celebrate } from "../lib/reward.svelte.js";
 
   let { id } = $props();
 
@@ -85,10 +86,18 @@
         user: forUser || session.user.id,
       });
       localStorage.setItem("tc-last-activity", activityId);
-      saved = `+${fmt(previewPoints)} Punkte eingetragen`;
+      const points = previewPoints;
+      const own = !forUser || forUser === session.user.id;
+      const extra = { activity: activity.name, amount: amountNum, unit: activity.unit };
+      saved = `+${fmt(points)} ${ch.target_unit} eingetragen`;
       amount = "";
       note = "";
       await load();
+      // the celebration is for the player herself, not for a trainer entering on someone's behalf
+      if (own && progress) {
+        saved = "";
+        celebrate(progress, points, extra);
+      }
     } catch (err) {
       formError = errorText(err);
     } finally {

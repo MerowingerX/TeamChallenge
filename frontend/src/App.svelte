@@ -11,6 +11,7 @@
   import Tracks from "./pages/Tracks.svelte";
   import Info from "./pages/Info.svelte";
   import UpdateBanner from "./components/UpdateBanner.svelte";
+  import Reward from "./components/Reward.svelte";
   import { rec } from "./lib/tracker.svelte.js";
 
   let ready = $state(false);
@@ -72,6 +73,8 @@
     <Home />
   {/if}
 </main>
+
+<Reward />
 
 <style>
   .who {

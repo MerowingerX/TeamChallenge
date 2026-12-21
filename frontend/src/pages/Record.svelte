@@ -9,6 +9,7 @@
   } from "../lib/tracker.svelte.js";
   import TrackMap from "../components/TrackMap.svelte";
   import AndroidAppHint from "../components/AndroidAppHint.svelte";
+  import { celebrate } from "../lib/reward.svelte.js";
 
   let { id } = $props();
 
@@ -102,7 +103,14 @@
           note: note.trim(),
         },
       });
+      const won = points;
+      const extra = { distance_m: Math.round(dist), duration_s: recording.duration, fast: isFast };
       await discard();
+      try {
+        celebrate(await pb.send(`/api/tc/challenges/${id}/progress`, {}), won, extra);
+      } catch (_) {
+        // saved anyway; the celebration is a bonus
+      }
       go(`/c/${id}`);
     } catch (e) {
       error = errorText(e);
