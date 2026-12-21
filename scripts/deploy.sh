@@ -12,7 +12,7 @@ DIR="/home/landlord/trainingschallenge"
 URL="https://challenge.onlinesimon.duckdns.org"
 
 commit="$(git rev-parse --short HEAD)"
-dirty=false; [[ -n "$(git status --porcelain)" ]] && dirty=true
+dirty=false; [[ -n "$(git status --porcelain --untracked-files=no)" ]] && dirty=true
 printf '{ "commit": "%s", "dirty": %s, "date": "%s" }\n' "$commit" "$dirty" "$(date -u +%FT%TZ)" > frontend/build-info.json
 trap 'rm -f frontend/build-info.json "$TGZ"' EXIT
 $dirty && echo "Hinweis: nicht committete Änderungen, Version wird als $commit* angezeigt."
