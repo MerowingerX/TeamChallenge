@@ -46,7 +46,7 @@ routerAdd("GET", "/api/tc/challenges/{id}/progress", (e) => {
   const lib = require(`${__hooks}/lib.js`);
   const auth = lib.requireAuth(e);
   const ch = lib.findOrNull("challenges", e.request.pathValue("id"));
-  if (!ch || ch.get("team") !== auth.get("team")) {
+  if (!ch || !lib.canSeeChallenge(auth, ch)) {
     throw new NotFoundError("Challenge nicht gefunden.");
   }
   return e.json(200, lib.computeProgress(ch, auth));

@@ -122,6 +122,12 @@ function validateEntry(e, isUpdate) {
  * activity of that challenge, date inside the challenge and not in the future.
  * Returns { ch, act }.
  */
+/** Same team, and drafts only for trainers. */
+function canSeeChallenge(auth, ch) {
+  if (ch.get("team") !== auth.get("team")) return false;
+  return !ch.get("draft") || auth.get("role") === "trainer";
+}
+
 function checkEntryData(auth, d) {
   if (d.user !== auth.id) {
     if (auth.get("role") !== "trainer") throw new ForbiddenError("Du kannst nur für dich selbst eintragen.");
@@ -129,7 +135,7 @@ function checkEntryData(auth, d) {
   }
 
   const ch = findOrNull("challenges", d.challenge);
-  if (!ch || ch.get("team") !== auth.get("team")) {
+  if (!ch || !canSeeChallenge(auth, ch)) {
     throw new BadRequestError("Challenge nicht gefunden.");
   }
   const act = findOrNull("activities", d.activity);
@@ -247,6 +253,7 @@ function computeProgress(ch, auth) {
       target_unit: ch.get("target_unit"),
       start: ch.get("start"),
       end: ch.get("end"),
+      draft: !!ch.get("draft"),
     },
     total: round(total),
     mine: round(mine),
@@ -279,6 +286,7 @@ module.exports = {
   touchUser,
   validateEntry,
   checkEntryData,
+  canSeeChallenge,
   computeProgress,
   metresToUnit,
   haversine,

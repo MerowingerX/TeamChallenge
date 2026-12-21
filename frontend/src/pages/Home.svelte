@@ -69,10 +69,13 @@
     <button class={["card challenge", { done: t.state === "done" }]} onclick={() => go(`/c/${ch.id}`)}>
       <div class="row">
         <h2>{ch.title}</h2>
+        <span class="badges">
+        {#if ch.draft}<span class="badge draft">Entwurf</span>{/if}
         <span class="badge {t.state}">
           {#if t.state === "active"}noch {t.daysLeft} {t.daysLeft === 1 ? "Tag" : "Tage"}
           {:else if t.state === "upcoming"}ab {fmtDate(ch.start)}
           {:else}beendet{/if}
+        </span>
         </span>
       </div>
       {#if t.state !== "upcoming"}
@@ -104,6 +107,15 @@
   }
   .challenge.done {
     opacity: 0.7;
+  }
+  .badges {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .badge.draft {
+    background: #fdf2e3;
+    color: #b45309;
   }
   .challenge h2 {
     margin: 0 0 10px;

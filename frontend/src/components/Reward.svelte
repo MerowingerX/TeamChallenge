@@ -130,7 +130,7 @@
         <p class="mineText">Du hast das Team um <strong>{fmtShare(sharePct)} %</strong> weitergebracht.</p>
       </div>
 
-      <button class="secondary" onclick={share}>Im Team teilen (WhatsApp)</button>
+      {#if !r.ch.draft}<button class="secondary" onclick={share}>Im Team teilen (WhatsApp)</button>{/if}
       <button onclick={closeReward}>Weiter</button>
     </div>
   </div>

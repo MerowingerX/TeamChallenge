@@ -29,6 +29,7 @@
     target_unit: "km Laufen",
     start: todayISO(),
     end: endOfMonth(todayISO()),
+    draft: false,
   });
   let rows = $state([{ id: null, name: "Laufen", unit: "km", per_point: "1" }]);
   let original = []; // activities as loaded
@@ -51,6 +52,7 @@
         target_unit: ch.target_unit,
         start: ch.start,
         end: ch.end,
+        draft: !!ch.draft,
       };
       original = acts;
       rows = acts.map((a) => ({ id: a.id, name: a.name, unit: a.unit, per_point: String(a.per_point) }));
@@ -104,6 +106,7 @@
         target_unit: form.target_unit.trim(),
         start: form.start,
         end: form.end,
+        draft: form.draft,
       };
       const ch = id
         ? await pb.collection("challenges").update(id, data)
@@ -166,6 +169,14 @@
         <label>Start <input type="date" bind:value={form.start} required /></label>
         <label>Ende <input type="date" bind:value={form.end} min={form.start} required /></label>
       </div>
+      <label class="draft">
+        <input type="checkbox" bind:checked={form.draft} />
+        <span>
+          <strong>Entwurf – nur für Trainer sichtbar</strong>
+          <span class="muted small">Zum Testen oder Vorbereiten. Die Spielerinnen sehen die Challenge erst, wenn du das Häkchen entfernst.
+            Vorher Testeinträge löschen.</span>
+        </span>
+      </label>
     </section>
 
     <section class="card">
@@ -205,6 +216,22 @@
 {/if}
 
 <style>
+  .draft {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-top: 6px;
+  }
+  .draft input {
+    width: auto;
+    margin-top: 4px;
+    accent-color: var(--accent);
+  }
+  .draft > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
   .back {
     margin-bottom: 8px;
   }

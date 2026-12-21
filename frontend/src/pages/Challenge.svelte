@@ -154,6 +154,9 @@
         <button class="link" onclick={() => go(`/c/${id}/edit`)}>Bearbeiten</button>
       {/if}
     </div>
+    {#if ch.draft}
+      <p class="draft-note">Entwurf – nur Trainer sehen diese Challenge. Zum Veröffentlichen unter <em>Bearbeiten</em> das Häkchen entfernen.</p>
+    {/if}
     {#if ch.description}<p class="desc">{ch.description}</p>{/if}
     <p class="muted small">{fmtDate(ch.start)} – {fmtDate(ch.end, true)}
       {#if t.state === "active"} · noch {t.daysLeft} {t.daysLeft === 1 ? "Tag" : "Tage"}{/if}
@@ -187,7 +190,7 @@
       <button class="secondary wa-btn" onclick={() => go(`/c/${id}/map`)}>Streckenkarte vom Team</button>
     {/if}
     {#if t.state !== "upcoming"}
-      <button class="secondary wa-btn" onclick={shareProgress}>Stand per WhatsApp teilen</button>
+      {#if !ch.draft}<button class="secondary wa-btn" onclick={shareProgress}>Stand per WhatsApp teilen</button>{/if}
     {/if}
   </section>
 
@@ -310,6 +313,14 @@
 {/if}
 
 <style>
+  .draft-note {
+    margin: 6px 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px dashed #b45309;
+    color: #b45309;
+    font-size: 0.92rem;
+  }
   .back {
     margin-bottom: 8px;
   }
