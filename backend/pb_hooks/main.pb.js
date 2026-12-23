@@ -134,6 +134,205 @@ routerAdd("DELETE", "/api/tc/players/{id}", (e) => {
 });
 
 // =============================================================================
+// Duels (1 gegen 1). Readable by the whole team, written only here.
+// =============================================================================
+
+// Names of all team members, for the opponent dropdown (players cannot list users).
+routerAdd("GET", "/api/tc/members", (e) => {
+  const lib = require(`${__hooks}/lib.js`);
+  const auth = lib.requireAuth(e);
+  const members = $app.findRecordsByFilter("users", "team = {:t}", "name", 0, 0, { t: auth.get("team") });
+  return e.json(200, members.map((m) => ({ id: m.id, name: m.get("name") })));
+});
+
+routerAdd("GET", "/api/tc/duels", (e) => {
+  const lib = require(`${__hooks}/lib.js`);
+  const auth = lib.requireAuth(e);
+  const list = $app.findRecordsByFilter("duels", "team = {:t}", "-created", 0, 0, { t: auth.get("team") });
+  return e.json(200, list.map((d) => lib.duelJSON(lib.settleDuel(d), false)));
+});
+
+routerAdd("GET", "/api/tc/duels/{id}", (e) => {
+  const lib = require(`${__hooks}/lib.js`);
+  const auth = lib.requireAuth(e);
+  const d = lib.settleDuel(lib.findDuel(auth, e.request.pathValue("id")));
+  return e.json(200, lib.duelJSON(d, true));
+});
+
+// Body: { opponent?, mode: "most"|"first", target?, end }
+routerAdd("POST", "/api/tc/duels", (e) => {
+  const lib = require(`${__hooks}/lib.js`);
+  const auth = lib.requireAuth(e);
+  const body = e.requestInfo().body;
+
+  const opponent = String(body.opponent || "");
+  if (opponent) {
+    if (opponent === auth.id) throw new BadRequestError("Du kannst dich nicht selbst herausfordern.");
+    lib.findTeamUser(auth.get("team"), opponent);
+  }
+  const mode = body.mode === "first" ? "first" : body.mode === "most" ? "most" : "";
+  if (!mode) throw new BadRequestError("Variante fehlt.");
+  const end = String(body.end || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) throw new BadRequestError("Enddatum fehlt.");
+  if (end < lib.isoDate(0)) throw new BadRequestError("Das Enddatum liegt in der Vergangenheit.");
+  if (end > lib.isoDate(366)) throw new BadRequestError("Das Enddatum liegt zu weit in der Zukunft.");
+  let target = 0;
+  if (mode === "first") {
+    target = Math.round(Number(body.target) * 100) / 100;
+    if (!(target > 0) || target > 100000) throw new BadRequestError("Bitte eine Zielmarke in km angeben.");
+  }
+
+  const d = new Record($app.findCollectionByNameOrId("duels"));
+  d.set("team", auth.get("team"));
+  d.set("challenger", auth.id);
+  d.set("opponent", opponent);
+  d.set("mode", mode);
+  d.set("target", target);
+  d.set("end", end);
+  d.set("status", "pending");
+  $app.save(d);
+  return e.json(200, lib.duelJSON(d, true));
+});
+
+// Body: { action: "accept"|"decline"|"cancel" }
+routerAdd("POST", "/api/tc/duels/{id}/respond", (e) => {
+  const lib = require(`${__hooks}/lib.js`);
+  const auth = lib.requireAuth(e);
+  const id = e.request.pathValue("id");
+  let d = lib.settleDuel(lib.findDuel(auth, id));
+  const action = String(e.requestInfo().body.action || "");
+  const open = !d.get("opponent");
+
+  if (action === "accept") {
+    if (d.get("challenger") === auth.id) throw new BadRequestError("Du kannst deine eigene Challenge nicht annehmen.");
+    if (d.get("status") === "active" && d.get("opponent") !== auth.id) throw new BadRequestError("Schon vergeben – jemand anderes war schneller.");
+    if (d.get("status") !== "pending") throw new BadRequestError("Die Challenge wartet nicht mehr auf Antwort.");
+    if (!open && d.get("opponent") !== auth.id) throw new ForbiddenError("Diese Challenge ist an jemand anderen gerichtet.");
+    if (lib.isoDate(0) > d.get("end")) throw new BadRequestError("Die Challenge ist schon abgelaufen.");
+
+    // Re-read inside the transaction: of two people accepting an open challenge at
+    // the same time, only the first one becomes the opponent.
+    let problem = "";
+    $app.runInTransaction((tx) => {
+      const fresh = tx.findRecordById("duels", id);
+      if (fresh.get("status") !== "pending") {
+        problem = open ? "Schon vergeben – jemand anderes war schneller." : "Die Challenge läuft nicht mehr.";
+        return;
+      }
+      if (open) {
+        if (fresh.get("opponent")) {
+          problem = "Schon vergeben – jemand anderes war schneller.";
+          return;
+        }
+        fresh.set("opponent", auth.id);
+      }
+      fresh.set("status", "active");
+      fresh.set("start", lib.isoDate(0));
+      tx.save(fresh);
+    });
+    if (problem) throw new BadRequestError(problem);
+  } else if (action === "decline") {
+    if (open) throw new BadRequestError("Offene Challenges kann man nicht ablehnen.");
+    if (d.get("opponent") !== auth.id) throw new ForbiddenError("Nur die Herausgeforderte kann ablehnen.");
+    if (d.get("status") !== "pending") throw new BadRequestError("Die Challenge wartet nicht mehr auf Antwort.");
+    d.set("status", "declined");
+    $app.save(d);
+  } else if (action === "cancel") {
+    const isTrainer = auth.get("role") === "trainer";
+    const status = d.get("status");
+    if (status === "pending" && (d.get("challenger") === auth.id || isTrainer)) {
+      // challenger withdraws (or trainer cleans up)
+    } else if (status === "active" && isTrainer) {
+      // trainer stops a running duel
+    } else if (status === "pending" || status === "active") {
+      throw new ForbiddenError(status === "active" ? "Nur Trainer können ein laufendes Duell abbrechen." : "Nur wer herausfordert, kann zurückziehen.");
+    } else {
+      throw new BadRequestError("Das Duell läuft nicht mehr.");
+    }
+    d.set("status", "cancelled");
+    $app.save(d);
+  } else {
+    throw new BadRequestError("Unbekannte Aktion.");
+  }
+
+  d = $app.findRecordById("duels", id);
+  return e.json(200, lib.duelJSON(d, true));
+});
+
+// Body: { amount (km), date, note, challenge?, activity? }
+// With challenge + activity the same distance is also booked as a team challenge entry.
+routerAdd("POST", "/api/tc/duels/{id}/entries", (e) => {
+  const lib = require(`${__hooks}/lib.js`);
+  const auth = lib.requireAuth(e);
+  const d = lib.settleDuel(lib.findDuel(auth, e.request.pathValue("id")));
+  const body = e.requestInfo().body;
+
+  if (auth.id !== d.get("challenger") && auth.id !== d.get("opponent")) {
+    throw new ForbiddenError("Nur die beiden im Duell können eintragen.");
+  }
+  if (d.get("status") !== "active") throw new BadRequestError("Das Duell läuft nicht mehr.");
+
+  const amount = Math.round(Number(String(body.amount).replace(",", ".")) * 100) / 100;
+  if (!(amount >= 0.01) || amount > 1000) throw new BadRequestError("Bitte km zwischen 0,01 und 1000 angeben.");
+  const date = String(body.date || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new BadRequestError("Datum fehlt.");
+  if (date < d.get("start") || date > d.get("end")) {
+    throw new BadRequestError(`Datum muss zwischen ${d.get("start")} und ${d.get("end")} liegen.`);
+  }
+  if (date > lib.isoDate(1)) throw new BadRequestError("Einträge in der Zukunft sind nicht erlaubt.");
+  const note = String(body.note || "").trim().slice(0, 200);
+
+  let team = null;
+  if (body.challenge || body.activity) {
+    const { ch, act } = lib.checkEntryData(auth, {
+      user: auth.id,
+      challenge: body.challenge,
+      activity: body.activity,
+      date: date,
+    });
+    const factor = lib.metresToUnit(act.get("unit"));
+    if (factor === null) throw new BadRequestError(`„${act.get("name")}“ wird nicht in km oder m gezählt.`);
+    team = { ch, act, amount: Math.round(amount * 1000 * factor * 100) / 100 };
+  }
+
+  $app.runInTransaction((tx) => {
+    const en = new Record(tx.findCollectionByNameOrId("duel_entries"));
+    en.set("duel", d.id);
+    en.set("user", auth.id);
+    en.set("amount", amount);
+    en.set("date", date);
+    en.set("note", note);
+    tx.save(en);
+
+    if (team) {
+      const te = new Record(tx.findCollectionByNameOrId("entries"));
+      te.set("challenge", team.ch.id);
+      te.set("activity", team.act.id);
+      te.set("user", auth.id);
+      te.set("amount", team.amount);
+      te.set("date", date);
+      te.set("note", note || "Duell");
+      tx.save(te);
+    }
+  });
+
+  return e.json(200, lib.duelJSON(lib.settleDuel($app.findRecordById("duels", d.id)), true));
+});
+
+// Removes an own duel entry while the duel runs. A copied team entry stays.
+routerAdd("DELETE", "/api/tc/duels/{id}/entries/{entry}", (e) => {
+  const lib = require(`${__hooks}/lib.js`);
+  const auth = lib.requireAuth(e);
+  const d = lib.settleDuel(lib.findDuel(auth, e.request.pathValue("id")));
+  const en = lib.findOrNull("duel_entries", e.request.pathValue("entry"));
+  if (!en || en.get("duel") !== d.id) throw new NotFoundError("Eintrag nicht gefunden.");
+  if (en.get("user") !== auth.id) throw new ForbiddenError("Du kannst nur eigene Einträge löschen.");
+  if (d.get("status") !== "active") throw new BadRequestError("Das Duell läuft nicht mehr.");
+  $app.delete(en);
+  return e.json(200, lib.duelJSON(d, true));
+});
+
+// =============================================================================
 // GPS tracks: entry + track in one step
 // =============================================================================
 

@@ -274,7 +274,121 @@ function computeProgress(ch, auth) {
   return result;
 }
 
+// ---------------------------------------------------------------------------
+// Duels (1 gegen 1)
+// ---------------------------------------------------------------------------
+
+/** km per person and the entries (oldest first) of a duel. */
+function sumDuel(id) {
+  const list = $app.findRecordsByFilter("duel_entries", "duel = {:d}", "created,id", 0, 0, { d: id });
+  const totals = {};
+  const entries = list.map((en) => {
+    const uid = en.get("user");
+    totals[uid] = (totals[uid] || 0) + en.get("amount");
+    return {
+      id: en.id,
+      user: uid,
+      amount: en.get("amount"),
+      date: en.get("date"),
+      note: en.get("note"),
+      created: String(en.get("created")),
+    };
+  });
+  return { totals, entries };
+}
+
+/**
+ * Ends a duel when its time is up or (mode "first") someone reached the target.
+ * Saves the record if the status changed and returns it.
+ */
+function settleDuel(d) {
+  const status = d.get("status");
+  const over = isoDate(0) > d.get("end");
+
+  if (status === "pending") {
+    if (over) {
+      d.set("status", "cancelled"); // nobody accepted in time
+      $app.save(d);
+    }
+    return d;
+  }
+  if (status !== "active") return d;
+
+  const a = d.get("challenger");
+  const b = d.get("opponent");
+  const { totals, entries } = sumDuel(d.id);
+
+  if (d.get("mode") === "first") {
+    const target = d.get("target");
+    const run = {};
+    for (const en of entries) {
+      if (en.user !== a && en.user !== b) continue;
+      run[en.user] = (run[en.user] || 0) + en.amount;
+      if (round(run[en.user]) >= target) {
+        d.set("winner", en.user);
+        d.set("status", "finished");
+        $app.save(d);
+        return d;
+      }
+    }
+  }
+
+  if (over) {
+    const ka = round(totals[a] || 0);
+    const kb = round(totals[b] || 0);
+    d.set("winner", ka > kb ? a : kb > ka ? b : ""); // tie: no winner
+    d.set("status", "finished");
+    $app.save(d);
+  }
+  return d;
+}
+
+function userRef(id) {
+  if (!id) return null;
+  const u = findOrNull("users", id);
+  return { id: id, name: u ? u.get("name") : "?" };
+}
+
+function duelJSON(d, withEntries) {
+  const a = d.get("challenger");
+  const b = d.get("opponent");
+  const { totals, entries } = sumDuel(d.id);
+  const score = {};
+  for (const uid of [a, b]) if (uid) score[uid] = round(totals[uid] || 0);
+  const out = {
+    id: d.id,
+    challenger: userRef(a),
+    opponent: userRef(b),
+    open: !b,
+    mode: d.get("mode"),
+    target: d.get("target"),
+    start: d.get("start"),
+    end: d.get("end"),
+    status: d.get("status"),
+    winner: d.get("winner") || "",
+    score: score,
+    created: String(d.get("created")),
+  };
+  if (withEntries) out.entries = entries.reverse(); // newest first for display
+  return out;
+}
+
+/** Duel of the user's team, 404 otherwise. */
+function findDuel(auth, id) {
+  const d = findOrNull("duels", id);
+  if (!d || d.get("team") !== auth.get("team")) {
+    throw new NotFoundError("Duell nicht gefunden.");
+  }
+  return d;
+}
+
 module.exports = {
+  isoDate,
+  round,
+  sumDuel,
+  settleDuel,
+  duelJSON,
+  findDuel,
   newToken,
   normalizeToken,
   formatToken,

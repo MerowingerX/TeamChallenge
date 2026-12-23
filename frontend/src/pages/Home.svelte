@@ -1,5 +1,5 @@
 <script>
-  import { pb, isTrainer, errorText } from "../lib/pb.svelte.js";
+  import { pb, session, isTrainer, errorText } from "../lib/pb.svelte.js";
   import { go } from "../lib/router.svelte.js";
   import { fmt, timing, fmtDate } from "../lib/util.js";
   import ProgressBar from "../components/ProgressBar.svelte";
@@ -7,12 +7,20 @@
   import { team, loadTeam } from "../lib/team.svelte.js";
   import AndroidAppHint from "../components/AndroidAppHint.svelte";
   import { webVersion } from "../lib/version.js";
+  import { loadDuels, badge, scoreLine, modeText, involves } from "../lib/duels.js";
 
   let items = $state(null); // [{ ch, t, progress }]
   let error = $state("");
+  let duels = $state([]);
+
+  const me = $derived(session.user?.id);
+  const requests = $derived(duels.filter((d) => d.status === "pending" && !d.open && d.opponent?.id === me));
+  const running = $derived(duels.filter((d) => d.status === "active" && involves(d, me)));
+  const openOnes = $derived(duels.filter((d) => d.status === "pending" && d.open && d.challenger.id !== me));
 
   async function load() {
     error = "";
+    loadDuels().then((l) => (duels = l), () => {});
     try {
       const list = await pb.collection("challenges").getFullList({ sort: "-start" });
       const rows = list.map((ch) => ({ ch, t: timing(ch), progress: null }));
@@ -52,6 +60,37 @@
 {/if}
 
 {#if error}<p class="error">{error}</p>{/if}
+
+<section class="card duels">
+  <div class="row">
+    <h2>Duelle</h2>
+    <button class="link" onclick={() => go("/duels")}>Alle{duels.length ? ` (${duels.length})` : ""}</button>
+  </div>
+  {#each requests as d (d.id)}
+    <button class="duel-row req" onclick={() => go(`/d/${d.id}`)}>
+      <span><strong>{d.challenger.name}</strong> fordert dich heraus: {modeText(d)}</span>
+      <span class="badge pending">antworten</span>
+    </button>
+  {/each}
+  {#each running as d (d.id)}
+    <button class="duel-row" onclick={() => go(`/d/${d.id}`)}>
+      <span>{scoreLine(d)}</span> <span class="badge {badge(d).cls}">{badge(d).text}</span>
+    </button>
+  {/each}
+  {#if openOnes.length}
+    <h4>Wer traut sich?</h4>
+    {#each openOnes as d (d.id)}
+      <button class="duel-row" onclick={() => go(`/d/${d.id}`)}>
+        <span><strong>{d.challenger.name}</strong>: {modeText(d)}</span>
+        {#if d.mode === "first"}<span class="muted small">bis {fmtDate(d.end)}</span>{/if}
+      </button>
+    {/each}
+  {/if}
+  {#if !requests.length && !running.length && !openOnes.length}
+    <p class="muted small">1 gegen 1: Fordere jemanden aus dem Team heraus, wer mehr km schafft.</p>
+  {/if}
+  <button class="secondary start" onclick={() => go("/duels/new")}>Duell starten</button>
+</section>
 
 {#if items === null}
   <p class="muted">Lädt …</p>
@@ -97,6 +136,38 @@
 <button class="link version" onclick={() => go("/info")}>Version {webVersion}</button>
 
 <style>
+  .duels h2 {
+    margin: 0 0 6px;
+    font-size: 1.15rem;
+  }
+  .duels h4 {
+    margin: 12px 0 2px;
+    font-size: 0.95rem;
+  }
+  .duel-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    width: 100%;
+    padding: 10px 0;
+    background: none;
+    color: inherit;
+    font-weight: normal;
+    text-align: left;
+    border-radius: 0;
+    border-top: 1px solid var(--line);
+  }
+  .duel-row .badge {
+    margin-left: auto;
+  }
+  .badge.pending {
+    background: #fdf2e3;
+    color: #b45309;
+  }
+  .start {
+    margin-top: 10px;
+  }
   .challenge {
     display: block;
     width: 100%;

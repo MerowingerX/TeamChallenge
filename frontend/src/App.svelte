@@ -10,6 +10,9 @@
   import Record from "./pages/Record.svelte";
   import Tracks from "./pages/Tracks.svelte";
   import Info from "./pages/Info.svelte";
+  import Duels from "./pages/Duels.svelte";
+  import DuelNew from "./pages/DuelNew.svelte";
+  import Duel from "./pages/Duel.svelte";
   import UpdateBanner from "./components/UpdateBanner.svelte";
   import Reward from "./components/Reward.svelte";
   import { rec } from "./lib/tracker.svelte.js";
@@ -22,7 +25,7 @@
     () =>
       (rec.data && !rec.data.finished) ||
       !!reward.data ||
-      /\/(edit|new)$|\/record$|^\/team$/.test(route.path)
+      /\/(edit|new)$|^\/duels\/new$|\/record$|^\/team$/.test(route.path)
   );
 
   let ready = $state(false);
@@ -32,6 +35,7 @@
   const edit = $derived(route.path.match(/^\/c\/([^/]+)\/edit$/));
   const detail = $derived(route.path.match(/^\/c\/([^/]+)$/));
   const record = $derived(route.path.match(/^\/c\/([^/]+)\/record$/));
+  const duelRoute = $derived(route.path.match(/^\/d\/([^/]+)$/));
   const tracksRoute = $derived(route.path.match(/^\/c\/([^/]+)\/map(?:\/([^/]+))?$/));
 </script>
 
@@ -76,6 +80,12 @@
     {#key tracksRoute[0]}<Tracks id={tracksRoute[1]} focus={tracksRoute[2] || null} />{/key}
   {:else if detail}
     {#key detail[1]}<Challenge id={detail[1]} />{/key}
+  {:else if route.path === "/duels"}
+    <Duels />
+  {:else if route.path === "/duels/new"}
+    <DuelNew />
+  {:else if duelRoute}
+    {#key duelRoute[1]}<Duel id={duelRoute[1]} />{/key}
   {:else if route.path === "/info"}
     <Info />
   {:else if route.path === "/team" && isTrainer()}

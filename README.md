@@ -19,6 +19,13 @@ Eigene API-Endpunkte (`backend/pb_hooks/main.pb.js`):
 - `POST /api/tc/join` — Login-Code aus dem QR-Code gegen Session tauschen
 - `GET  /api/tc/challenges/{id}/progress` — Teamsumme; Trainer zusätzlich Einzelwerte
 - `GET|POST /api/tc/players`, `PATCH|DELETE /api/tc/players/{id}`, `POST /api/tc/players/{id}/token` — Teamverwaltung (Trainer)
+- `GET /api/tc/members` — Namen aller Teammitglieder (für die Gegnerauswahl, auch für Spielerinnen)
+- `GET|POST /api/tc/duels`, `GET /api/tc/duels/{id}` — 1-gegen-1-Duelle (gezielt oder offen für alle im Team);
+  beim Lesen werden abgelaufene bzw. entschiedene Duelle automatisch beendet
+- `POST /api/tc/duels/{id}/respond` mit `{action: accept|decline|cancel}` — annehmen, ablehnen, zurückziehen
+  (laufende Duelle abbrechen nur Trainer)
+- `POST /api/tc/duels/{id}/entries`, `DELETE /api/tc/duels/{id}/entries/{entry}` — km im Duell eintragen,
+  optional mit `challenge`+`activity` zugleich als Eintrag in einer Teamchallenge (km/m-Aktivität)
 
 WhatsApp: kein API-Zugang nötig. Trainer hinterlegt den Gruppen-/Kanal-Einladungslink (Team-Seite);
 „Stand teilen“ und Login-Links öffnen WhatsApp mit vorbefülltem Text (`api.whatsapp.com/send`,
